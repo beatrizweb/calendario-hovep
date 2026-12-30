@@ -294,4 +294,49 @@ main{padding-top:20px}
 })();
 </script>
 <!--/coment-->
+<!--aprov-->
+<style>
+.apr{background:#fff;border:2px solid #9a9a9a;border-radius:10px;padding:10px;margin:10px 0 0}.apr b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;color:#333}
+.apr button{font:700 14px/1 system-ui,sans-serif;border:2px solid #9a9a9a;background:#fff;color:#333;border-radius:99px;padding:9px 14px;margin:0 6px 6px 0;cursor:pointer}
+.apr button[aria-pressed="true"]{color:#fff;border-color:transparent}.apr [data-v="enviado"][aria-pressed="true"]{background:#8a5a00}.apr [data-v="aprovado"][aria-pressed="true"]{background:#1f8a4c}.apr [data-v="reprovado"][aria-pressed="true"]{background:#b3261e}
+.apr small{display:block;color:#666}.aprt{display:block;margin-top:8px;font-size:12px;font-weight:700}
+</style>
+<script>
+(function(){
+  var DB="https://calendario-hovep-default-rtdb.firebaseio.com/hovep/meta-ads-aprov";
+  var OPC=[["enviado","Enviado ao Victor"],["aprovado","Aprovado"],["reprovado","Reprovado"]];
+  // situação na reunião de 30/12: faltavam estes 3; os outros o Victor já tinha aprovado
+  var NOVOS={"ad-vacina":1,"ad-silvestres":1,"ad-perguntas":1};
+  var st={},pend={},itens={},grade=document.querySelector(".adgrid");
+  function atual(id){return id in st?st[id]:(NOVOS[id]?"enviado":"aprovado")}
+  function pinta(){Object.keys(itens).forEach(function(id){
+    var v=atual(id),o=itens[id];
+    o.botoes.forEach(function(b){b.setAttribute("aria-pressed",b.dataset.v===v)});
+    var nome=OPC.filter(function(x){return x[0]===v})[0];
+    if(o.tile)o.tile.textContent=nome?"Victor: "+nome[1].replace(" ao Victor",""):"Victor: sem status";
+  })}
+  function le(){fetch(DB+".json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+    Object.keys(itens).forEach(function(id){if(pend[id])return;if(d&&typeof d[id]==="string")st[id]=d[id];else delete st[id]});pinta()}).catch(function(){})}
+  document.querySelectorAll(".card.ad[id]").forEach(function(card){
+    var id=card.id,cx=document.createElement("div"),t=document.createElement("b"),av=document.createElement("small"),o={botoes:[]};
+    cx.className="apr";t.textContent="Aprovação do Victor";cx.appendChild(t);
+    OPC.forEach(function(x){
+      var b=document.createElement("button");b.type="button";b.dataset.v=x[0];b.textContent=x[1];
+      b.addEventListener("click",function(){
+        var antes=atual(id),v=antes===x[0]?"nenhum":x[0];st[id]=v;pend[id]=1;av.textContent="";pinta();
+        fetch(DB+"/"+id+".json",{method:"PUT",body:JSON.stringify(v)}).then(function(r){if(!r.ok)throw 0;delete pend[id]})
+          .catch(function(){delete pend[id];st[id]=antes;av.textContent="Sem conexão: não salvou. Tente de novo.";pinta()});
+      });
+      o.botoes.push(b);cx.appendChild(b);
+    });
+    cx.appendChild(av);
+    var bar=card.querySelector(".dlbar");bar.parentNode.insertBefore(cx,bar);
+    var tile=grade&&grade.querySelector('a[href="#'+id+'"]');
+    if(tile){o.tile=document.createElement("span");o.tile.className="aprt";tile.appendChild(o.tile)}
+    itens[id]=o;
+  });
+  pinta();le();setInterval(le,5000);
+})();
+</script>
+<!--/aprov-->
 </body></html>
