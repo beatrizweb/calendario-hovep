@@ -183,4 +183,56 @@ main{padding-top:20px}
 <div class="cena"><div class="ch"><span class="n">Cena 7</span><span class="tm">41–50 s</span><span class="nm">Encerramento</span></div><div class="r"><i>Imagem</i>Equipe reunida na recepção, todos olhando para a câmera e apontando para baixo. Entra a logo do hospital.</div><div class="r f"><i>Recepcionista</i>“E se a sua pergunta não apareceu aqui, manda para a nossa equipe do HOVEP Vale do Aço no WhatsApp que a gente te responde!”</div><div class="r tl"><i>Texto na tela</i>Tem pergunta? A gente responde<br>CTA: Fale com a nossa equipe no WhatsApp e saiba mais · (31) 3668-2525<br>Atendimento 24h · Vale do Aço – MG</div></div></div>
 <div class="l">Orientações para gravação</div><div class="ori"><ul><li>Uma pessoa da equipe por pergunta, começando a fala no mesmo ritmo, com cortes secos entre elas.</li><li>O valor da consulta (R$ 65,00) aparece sem chamar de promoção, desconto ou oferta. Não exibir preços de exames ou de outros procedimentos.</li><li>Confirmar antes de gravar quais silvestres e exóticos são atendidos, em quais horários, e se raio-x e ultrassom têm horário próprio.</li><li>Gravar só com animal calmo e o tutor presente; garantir autorização de uso de imagem de todos.</li><li>Legendas grandes, cortes naturais e formato vertical 9:16.</li></ul></div><a class="back" href="#semana">↑ voltar aos roteiros</a></div>
 </main>
+<!--gravado-->
+<style>
+.grv{display:inline-flex;align-items:center;gap:8px;font:700 15px/1 inherit;font-family:inherit;cursor:pointer;border-radius:99px;padding:10px 18px;background:#fff;color:#333;border:2px solid #9a9a9a}
+.grv::before{content:"☐";font-size:18px}
+.grv[aria-pressed="true"]{background:#1f8a4c;border-color:#1f8a4c;color:#fff}.grv[aria-pressed="true"]::before{content:"✓"}
+.adt .grv{display:flex;width:100%;justify-content:center;margin-top:10px;font-size:13px;padding:8px}
+.card.ad .grv{margin:10px 0 0}
+@media(max-width:700px){.card.ad .grv{display:flex;width:100%;justify-content:center}}
+#grv-nota{margin:0 0 10px;font-size:13px;color:var(--mut)}
+</style>
+<script>
+(function(){
+  var DB="https://calendario-hovep-default-rtdb.firebaseio.com/hovep/meta-ads",KEY="hovep-meta-ads-gravado-v1";
+  var st={},pend={},enviando={},botoes={},semRede=false;
+  try{var s=JSON.parse(localStorage.getItem(KEY)||"{}");st=s.st||{};pend=s.pend||{}}catch(e){}
+  function salva(){try{localStorage.setItem(KEY,JSON.stringify({st:st,pend:pend}))}catch(e){}}
+  var grade=document.querySelector(".adgrid");if(!grade)return;
+  var nota=document.createElement("p");nota.id="grv-nota";grade.parentNode.insertBefore(nota,grade);
+  function pinta(){
+    var ids=Object.keys(botoes),n=0;
+    ids.forEach(function(id){var v=st[id]===1;if(v)n++;botoes[id].forEach(function(b){
+      b.setAttribute("aria-pressed",v);b.textContent=v?"Gravado":"Marcar como gravado"})});
+    nota.textContent=n+" de "+ids.length+" gravados · "+(semRede?"sem conexão: a marcação fica neste aparelho e vai depois":"quem abrir esta página vê a mesma marcação");
+  }
+  function envia(id){
+    if(enviando[id])return;enviando[id]=true;var v=st[id];
+    fetch(DB+"/"+id+".json",{method:"PUT",body:JSON.stringify(v)})
+      .then(function(r){if(!r.ok)throw 0;semRede=false;enviando[id]=false;
+        if(st[id]===v){delete pend[id];salva()}else envia(id)})
+      .catch(function(){semRede=true;enviando[id]=false}).then(pinta);
+  }
+  function le(){
+    Object.keys(pend).forEach(envia);
+    fetch(DB+".json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+      semRede=false;Object.keys(botoes).forEach(function(id){if(!pend[id])st[id]=d&&d[id]===1?1:0});salva();pinta()
+    }).catch(function(){semRede=true;pinta()});
+  }
+  function botao(id,onde){
+    var b=document.createElement("button");b.type="button";b.className="grv";
+    b.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();
+      st[id]=st[id]===1?0:1;pend[id]=1;salva();pinta();envia(id)});
+    (botoes[id]=botoes[id]||[]).push(b);onde(b);
+  }
+  document.querySelectorAll(".card.ad[id]").forEach(function(c){
+    var id=c.id,tile=grade.querySelector('a[href="#'+id+'"]');
+    if(tile)botao(id,function(b){tile.appendChild(b)});
+    botao(id,function(b){var bar=c.querySelector(".dlbar");bar.parentNode.insertBefore(b,bar)});
+  });
+  pinta();le();setInterval(le,5000);
+})();
+</script>
+<!--/gravado-->
 </body></html>
